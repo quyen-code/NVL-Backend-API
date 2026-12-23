@@ -1,0 +1,10 @@
+import 'dotenv/config';
+import pg from 'pg';
+import bcrypt from 'bcryptjs';
+const {Pool}=pg;
+if(!process.env.DATABASE_URL||!process.env.ADMIN_USERNAME||!process.env.ADMIN_PASSWORD) throw new Error('Set DATABASE_URL, ADMIN_USERNAME and ADMIN_PASSWORD first.');
+const pool=new Pool({connectionString:process.env.DATABASE_URL,ssl:process.env.DATABASE_URL.includes('localhost')?false:{rejectUnauthorized:false}});
+const hash=await bcrypt.hash(process.env.ADMIN_PASSWORD,12);
+await pool.query('INSERT INTO admins(username,password_hash) VALUES($1,$2) ON CONFLICT(username) DO UPDATE SET password_hash=EXCLUDED.password_hash',[process.env.ADMIN_USERNAME,hash]);
+console.log('Administrator account created/updated. Remove ADMIN_PASSWORD from environment after this step.');
+await pool.end();
